@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jardín de Flores Virtuales con PyScript 🌸</title>
+  <!-- PyScript: versión "latest" + CSS. Usamos type=module para asegurar carga en navegadores modernos -->
+  <link rel="stylesheet" href="https://pyscript.net/latest/pyscript.css" />
+  <script type="module" src="https://pyscript.net/latest/pyscript.js"></script>
+  <!-- Fuentes y estilos -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Pacifico&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#c6f0d9; --accent:#ff6fa6; --card:#ffffffcc; --text:#2b2b2b; --shadow:0 10px 30px rgba(0,0,0,.12); --radius:20px; }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:'Poppins',sans-serif;background:linear-gradient(to top,#a0e5a0,#c6f0d9);color:var(--text)}
+    header{padding:30px;text-align:center}
+    .title{font-family:'Pacifico',cursive;font-size:clamp(28px,5vw,48px);color:var(--accent)}
+    .subtitle{opacity:.8;margin-top:8px}
+    .garden{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;padding:20px;max-width:1100px;margin:0 auto}
+    .flower-card{position:relative;overflow:hidden;border-radius:var(--radius);box-shadow:var(--shadow);background:var(--card);text-align:center;cursor:pointer;transition:transform .3s}
+    .flower-card:hover{transform:scale(1.03)}
+    .flower-card img{width:100%;height:200px;object-fit:cover;display:block;border-bottom:2px solid var(--accent)}
+    .flower-card figcaption{padding:10px;font-weight:500}
+    #flowerModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);justify-content:center;align-items:center;z-index:999}
+    #flowerContent{background:#fff;padding:20px;border-radius:16px;text-align:center;position:relative;max-width:850px;width:90%}
+    #flowerCanvas{border:2px solid var(--accent);border-radius:16px;background:skyblue;width:800px;height:600px;display:block;margin:0 auto}
+    #closeModal{position:absolute;top:10px;right:10px;cursor:pointer;font-size:24px;font-weight:bold}
+    footer{text-align:center;opacity:.7;padding:20px}
+    /* Si por alguna razón PyScript no carga, evitamos que el código Python se muestre como texto */
+    py-script, py-config{display:none}
+  </style>
+</head>
+<body>
+  <header>
+    <h1 class="title">Jardín de Flores Virtuales 🌸</h1>
+    <p class="subtitle">Haz clic en cualquier flor para ver crecer un girasol ✨</p>
+  </header>
+
+  <main class="garden" id="garden">
+    <figure class="flower-card" data-id="sunflower" data-desc="Girasol alegre">
+      <img src="https://images.unsplash.com/photo-1509529711801-deac231925ac?q=80&w=1600&auto=format&fit=crop" alt="Girasol">
+      <figcaption>Girasol 🌻</figcaption>
+    </figure>
+    <figure class="flower-card" data-id="sunflower" data-desc="Tulipán (demo usa girasol)">
+      <img src="https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?q=80&w=1600&auto=format&fit=crop" alt="Tulipán">
+      <figcaption>Tulipán 🌷</figcaption>
+    </figure>
+    <figure class="flower-card" data-id="sunflower" data-desc="Rosa roja (demo usa girasol)">
+      <img src="https://images.unsplash.com/photo-1457276587196-a9d53d84c68e?q=80&w=1600&auto=format&fit=crop" alt="Rosa">
+      <figcaption>Rosa 🌹</figcaption>
+    </figure>
+  </main>
+
+  <div id="flowerModal">
+    <div id="flowerContent">
+      <span id="closeModal" title="Cerrar">&times;</span>
+      <canvas id="flowerCanvas" width="800" height="600"></canvas>
+      <div id="flowerDesc" style="text-align:center;font-weight:600;margin-top:10px"></div>
+    </div>
+  </div>
+
+  <footer>Hecho con amor ❤️</footer>
+
+  <!-- Toda la lógica PyScript. Usamos <script type="py"> para que el navegador NO muestre su contenido si PyScript no carga -->
+  <script type="py" id="py-main" pys-onload="init">
+import asyncio, math
+from js import document, window
+from pyodide.ffi import create_proxy
+
+_task = None  # tarea asyncio activa
+
+
+def get_ctx():
+    canvas = document.getElementById("flowerCanvas")
+    # Ajuste para pantallas HiDPI
+    ratio = window.devicePixelRatio or 1
+    canvas.width = int(800 * ratio)
+    canvas.height = int(600 * ratio)
+    canvas.style.width = "800px"
+    canvas.style.height = "600px"
+    ctx = canvas.getContext("2d")
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    return ctx, canvas
+
+
+async def draw_ground_and_sky(ctx):
+    ctx.fillStyle = "skyblue"; ctx.fillRect(0, 0, 800, 600)
+    await asyncio.sleep(0.05)
+    ctx.fillStyle = "green"; ctx.fillRect(0, 400, 800, 200)
+    await asyncio.sleep(0.05)
+
+
+async def draw_stem(ctx):
+    ctx.lineWidth = 8; ctx.strokeStyle = "green"
+    ctx.beginPath(); ctx.moveTo(400, 400); ctx.lineTo(400, 220); ctx.stroke()
+    await asyncio.sleep(0.08)
+
+
+def draw_petal(ctx, r=100):
+    ctx.beginPath()
+    ctx.ellipse(0, 0, r*0.55, r*0.9, 0, 0, 2*math.pi)
+    ctx.fillStyle = "pink"; ctx.strokeStyle = "black"; ctx.lineWidth = 2
+    ctx.fill(); ctx.stroke()
+
+
+async def draw_petals(ctx, petals=18, r=100):
+    cx, cy = 400, 220
+    for i in range(petals):
+        angle = i * (2*math.pi/petals)
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle); ctx.translate(0, -r*0.6)
+        draw_petal(ctx, r)
+        ctx.restore()
+        await asyncio.sleep(0.06)
+
+
+async def draw_center(ctx):
+    cx, cy = 400, 220
+    ctx.beginPath(); ctx.arc(cx+8, cy, 10, 0, 2*math.pi)
+    ctx.fillStyle = "red"; ctx.fill()
+    await asyncio.sleep(0.05)
+
+
+async def draw_text(ctx):
+    ctx.fillStyle = "red"; ctx.font = "bold 18px Arial"; ctx.textAlign = "center"
+    ctx.fillText("xd", 400, 80)
+
+
+async def animate_sunflower():
+    ctx, _ = get_ctx()
+    ctx.clearRect(0, 0, 800, 600)
+    await draw_ground_and_sky(ctx)
+    await draw_stem(ctx)
+    await draw_petals(ctx, 18, 100)
+    await draw_center(ctx)
+    await draw_text(ctx)
+
+
+async def py_animate(kind=None):
+    global _task
+    if _task and not _task.done():
+        _task.cancel()
+        try:
+            await _task
+        except Exception:
+            pass
+    # Hoy todas las tarjetas disparan el girasol
+    _task = asyncio.create_task(animate_sunflower())
+    await _task
+
+
+def py_stop(evt=None):
+    global _task
+    if _task and not _task.done():
+        _task.cancel()
+    ctx, _ = get_ctx(); ctx.clearRect(0, 0, 800, 600)
+
+
+# Exponer funciones a JS para que el frontend pueda invocar animaciones
+window.pyAnimate = create_proxy(lambda kind=None: asyncio.ensure_future(py_animate(kind)))
+window.pyStop = create_proxy(py_stop)
+
+
+async def init():
+    # Nada que hacer aquí por ahora: las tarjetas/JS llaman a window.pyAnimate()
+    return
+  </script>
+
+  <!-- Lado JS: UI (modal, tarjetas) y Fallback si PyScript no carga -->
+  <script>
+    (function(){
+      const modal = document.getElementById('flowerModal');
+      const descEl = document.getElementById('flowerDesc');
+      const canvas = document.getElementById('flowerCanvas');
+      const closeBtn = document.getElementById('closeModal');
+
+      function openModal(desc){
+        descEl.textContent = desc || '';
+        modal.style.display = 'flex';
+        // Intentar invocar PyScript
+        if (typeof window.pyAnimate === 'function') {
+          try { window.pyAnimate('sunflower'); } catch(e){ fallbackDraw(); }
+        } else { fallbackDraw(); }
+      }
+
+      function closeModal(){
+        modal.style.display = 'none';
+        if (typeof window.pyStop === 'function') { try { window.pyStop(); } catch(_){} }
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+      }
+
+      function fallbackDraw(){
+        // Dibujo rápido en JS para que NUNCA quede vacío si PyScript no cargó
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = 'skyblue'; ctx.fillRect(0,0,800,600);
+        ctx.fillStyle = 'green'; ctx.fillRect(0,400,800,200);
+        ctx.strokeStyle = 'green'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(400,400); ctx.lineTo(400,220); ctx.stroke();
+        // pétalos
+        const r=100, cx=400, cy=220;
+        for(let i=0;i<18;i++){
+          const angle = i * (Math.PI*2/18);
+          ctx.save(); ctx.translate(cx,cy); ctx.rotate(angle); ctx.translate(0,-r*0.6);
+          ctx.beginPath(); ctx.ellipse(0,0,r*0.55,r*0.9,0,0,Math.PI*2);
+          ctx.fillStyle='pink'; ctx.strokeStyle='black'; ctx.lineWidth=2; ctx.fill(); ctx.stroke(); ctx.restore();
+        }
+        ctx.beginPath(); ctx.arc(cx+8,cy,10,0,Math.PI*2); ctx.fillStyle='red'; ctx.fill();
+        ctx.fillStyle='red'; ctx.font='bold 18px Arial'; ctx.textAlign='center'; ctx.fillText('xd', 400, 80);
+      }
+
+      // Clic en tarjetas
+      for(const card of document.querySelectorAll('.flower-card')){
+        card.addEventListener('click', ()=> openModal(card.getAttribute('data-desc') || ''));
+      }
+      // Cerrar
+      closeBtn.addEventListener('click', closeModal);
+      document.getElementById('flowerModal').addEventListener('click', (e)=>{ if(e.target.id==='flowerModal') closeModal(); });
+    })();
+  </script>
+</body>
+</html>

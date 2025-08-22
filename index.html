@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Feliz 23 — Álbum de Cumpleaños</title>
+  <meta name="description" content="Un pequeño álbum de fotos para celebrar tus 23." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&family=Pacifico&display=swap" rel="stylesheet">
+  <style>
+    :root{ --bg1:#ffe6f2; --bg2:#e6f3ff; --card:#ffffffcc; --text:#2b2b2b; --accent:#ff6fa6; --accent-2:#6aaefc; --shadow:0 10px 30px rgba(0,0,0,.12); --radius:22px; }
+    *{box-sizing:border-box} html,body{height:100%} body{margin:0;font-family: 'Poppins', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;color:var(--text);background: radial-gradient(1400px 700px at 10% -10%, var(--bg1), transparent), radial-gradient(1000px 500px at 90% 0%, var(--bg2), transparent), linear-gradient(180deg, #fff, #fff0); background-attachment: fixed;}
+    header{position:relative;padding:48px 20px 12px;text-align:center;}
+    .title{font-family:'Pacifico', cursive;font-size: clamp(32px, 6vw, 64px);line-height:1.1;margin:0;color:#ff3f83;text-shadow:0 6px 24px rgba(255,63,131,.35);}
+    .subtitle{margin:8px 0 0;font-weight:500;opacity:.8;}
+    .chip{display:inline-flex; gap:.5rem; align-items:center;background: linear-gradient(135deg, #fff9, #fff6);padding:.5rem 1rem; border-radius:999px; box-shadow:var(--shadow);backdrop-filter: blur(6px);margin-top:14px;}
+    .chip .num{font-weight:700; color:var(--accent);}
+    .topbar{display:flex; justify-content:center; gap:10px; margin: 16px 0 0}
+    button.icon{appearance:none; border:none; cursor:pointer; background: #fff; border-radius:999px; padding:10px 14px; box-shadow:var(--shadow); transition: transform .15s ease, box-shadow .15s ease;}
+    button.icon:hover{ transform: translateY(-2px); box-shadow:0 14px 34px rgba(0,0,0,.18)}
+    .container{ max-width:1100px; margin:0 auto; padding: 12px 20px 80px }
+    .gallery{ display:grid; grid-template-columns: repeat( auto-fit, minmax(220px, 1fr) ); gap:18px; margin-top:22px;}
+    .card{ position:relative; overflow:hidden; border-radius:var(--radius); box-shadow:var(--shadow); background:var(--card); backdrop-filter: blur(6px); transform: translateZ(0);}
+    .card img{ width:100%; height:260px; object-fit:cover; display:block; filter:saturate(1.03) contrast(1.02); transition: transform .35s ease; }
+    .card figcaption{ position:absolute; inset:auto 0 0 0; padding:10px 12px; color:#fff; font-size:.95rem; background: linear-gradient(180deg, transparent, rgba(0,0,0,.55)); }
+    .badge{ position:absolute; top:10px; left:10px; background:#fff; color:#ff3f83; font-weight:700; font-size:.9rem; padding:.3rem .6rem; border-radius:999px; box-shadow:var(--shadow);}
+    .card::after{ content:""; position:absolute; inset:0; pointer-events:none; background: radial-gradient(500px 120px at 50% 120%, rgba(255,111,166,.0), rgba(255,111,166,.25)); opacity:0; transition: opacity .25s ease; }
+    .card:hover::after{ opacity:1 }
+    .card:hover img{ transform: scale(1.03); }
+    .card button{ position:absolute; inset:0; border:none; background:transparent; cursor:zoom-in; }
+    .lightbox{ position:fixed; inset:0; display:none; place-items:center; background:rgba(0,0,0,.7); z-index:30; overflow:auto; }
+    .lightbox.open{ display:grid }
+    .lightbox .frame{ position:relative; max-width:min(80vw, 900px); max-height:70vh; margin:auto; transform: scale(0.8); }
+    .lightbox img{ width:100%; height:auto; border-radius:16px; box-shadow:0 20px 60px rgba(0,0,0,.6) }
+    .lightbox .desc{ color:white; margin-top:10px; text-align:center; max-width:90vw; word-wrap: break-word; }
+    .lightbox .close{ position:absolute; top:-12px; right:-12px; border:none; cursor:pointer; background:#fff; border-radius:999px; padding:10px; box-shadow:var(--shadow) }
+    .music-overlay{ position:fixed; inset:0; display:grid; place-items:center; background:rgba(0,0,0,.35); z-index:40 }
+    .music-card{ background:#fff; padding:20px 22px; border-radius:18px; box-shadow:var(--shadow); text-align:center }
+    .music-card h3{ margin:6px 0 10px }
+    .music-card p{ margin:0 0 12px; opacity:.8 }
+    .btn{ background: linear-gradient(135deg, var(--accent), #ff8db7); color:#fff; border:none; border-radius:999px; padding:10px 16px; cursor:pointer; font-weight:700; box-shadow:var(--shadow) }
+    footer{ text-align:center; opacity:.7; padding:26px 10px; font-size:.9rem }
+    .hearts{ position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0 }
+    .heart{ position:absolute; width:14px; height:14px; transform: rotate(45deg); background: #ff8fb8; opacity:.75; animation: floatUp 10s linear infinite; }
+    .heart::before, .heart::after{ content:""; position:absolute; width:14px; height:14px; background:#ff8fb8; border-radius:50% }
+    .heart::before{ left:-7px } .heart::after{ top:-7px }
+    @keyframes floatUp{ from{ transform: translateY(110vh) rotate(45deg) } to{ transform: translateY(-10vh) rotate(45deg) } }
+  </style>
+</head>
+<body>
+  <div class="hearts" aria-hidden="true"></div>
+
+  <!-- música -->
+  <div class="music-overlay" id="musicPrompt">
+    <div class="music-card">
+      <h3>Feliz 23, mi amor ❤️</h3>
+      <p>
+  Solo quiero hacerte sentir especial en tu día.<br>
+  Espero te guste este pequeño detalle que te hice con mucho amor.
+</p>
+      <div class="actions">
+        <button class="btn" id="playNow">Comenzar</button>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <h1 class="title">Feliz 23, mi amor</h1>
+    <p class="subtitle">Para la mujer que amaré toda la vida 💖</p>
+    <div class="chip" aria-label="Edad"><span>Disfrutalos</span><span>al máximo ✨</span></div>
+    <div class="topbar">
+      <button class="icon" id="btnPlay" title="Reproducir/Pausar música">▶️ / ⏸️</button>
+      <button class="icon" id="btnShuffle" title="Efecto sorpresa">🎉</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="gallery" id="gallery">
+      <!-- imágenes -->
+      <figure class="card" data-desc="
+      Qué felicidad haberte encontrado, qué bonita obra
+      de Dios haber cruzado nuestros caminos en ese campamento.
+      Cruzamos miradas por primera vez y, desde ese 15 de abril
+      de 2023, podemos hablar de ti y de mí como “nosotros”.
+      
+      Ese día fue el comienzo de algo tan especial para mí, pero
+      no fue hasta el 26 de abril que dio inicio la mejor etapa;
+      o mejor dicho, con ese beso fue que mi vida realmente
+      comenzó. Fui tan afortunado de encontrarte y poder empezar
+      una vida juntos.
+      
+      Jamás en mi vida olvidaré ese 03 de mayo, cuando decidimos
+      mantener y seguir escribiendo una historia juntos. 
+      Fue entonces cuando comenzó nuestra etapa de noviazgo, y fue
+      la mejor decisión de mi vida. Deseo que “nosotros” siga
+      existiendo en un futuro.
+      
+      Pronto dejaremos de ser novios, y sé que estoy seguro de
+      querer seguir escribiendo una historia a tu lado.
+      Por eso estoy tan convencido de que daremos un final bonito
+      a nuestro noviazgo para pasar a la siguiente etapa: el matrimonio.
+      En él escribiremos más y mejores historias, conoceremos más del
+      uno y del otro, y seremos únicamente “nosotros” contra el mundo.
+      
+      Estoy tan seguro de que nos casaremos para hacer la promesa ante Dios
+      de estar a tu lado, cuidarte y serte leal por el resto de mi vida.
+      Pactaremos ese “nosotros”, nuestro amor ante Dios, por el
+      resto de nuestras vidas.
+      ">
+        <span class="badge">01</span>
+        <img src="images/foto1.jpg" alt="Recuerdo 1" />
+        <figcaption>Nosotros 💞</figcaption>
+        <button aria-label="Abrir imagen 1"></button>
+      </figure>
+      <figure class="card" data-desc="¿Que por qué te amo? Bueno…
+        Por tu forma de reír, tu forma de hablar,
+        tienes lo que yo pedí, lo que nunca pensé encontrar.
+        Tienes eso que otra mujer jamás tendrá,
+        y en cada detalle me enamoras más y más.
+
+        Por esos ojos hermosos que amé desde el primer momento,
+        veo en ellos un futuro tan perfecto.
+        Por las miradas tuyas que me encantan,
+        que dicen más que mil palabras y me atrapan.
+
+        Por tu forma de ser, de amar y de pensar,
+        si me preguntas cómo me gustan las mujeres, te daría un espejo,
+        y diría: “exactamente como tú eres”.
+
+        Y claro… por lo bonita que te ves,
+        cuando haces tu cara de enojada y aun así me enamoras más y más.">
+        <span class="badge">02</span>
+        <img src="images/foto2.jpg" alt="Recuerdo 2" />
+        <figcaption>Tu sonrisa ☀️</figcaption>
+        <button aria-label="Abrir imagen 2"></button>
+      </figure>
+      <figure class="card" data-desc=
+      "Fue un día bonito. Nuestra primera cita de noche,
+saliendo lejos a visitar un pueblito y, sobre todo,
+decorado de Navidad. Después de eso, regresar a dormir
+en mi casa. Un buen día, pero… ¿recuerdas la aventura
+de arriesgarnos a que nos regañaran por no avisar a mi suegra?
+También el viaje de regreso recuerda que fue otra aventura.
+      ">
+        <span class="badge">03</span>
+        <img src="images/foto3.jpg" alt="Recuerdo 3" />
+        <figcaption>Aventuras juntos 💖</figcaption>
+        <button aria-label="Abrir imagen 3"></button>
+      </figure>
+      <figure class="card" data-desc="
+      Que bonita fecha, 03 de mayo del 2024, ese día
+      cumplimos nuestro primer año de novios, fue un
+      año en el que vivimos muchas cosas, construimos nuestra
+      relación y vivimos muchos momentos especiales.
+      
+      ¿Recuerdas nuestro primer año juntos? nuestro primer
+      mes de novios, tu primer cumpleaños que festejamos 
+      juntos, mi primer cumpleaños a tu lado, nuestra
+      primera navidad juntos y el festejo de nuestro primer
+      aniversario en la Hacienda Panoaya.
+
+      Fue un año divertido y definitivamente creamos muchos
+      momentos especiales que vamos a atesorar por el resto
+      de nuestras vidas.
+
+      Nuestro primer año juntos...
+      ">
+        <span class="badge">04</span>
+        <img src="images/foto4.jpg" alt="Recuerdo 4" />
+        <figcaption>Momentos especiales 😍</figcaption>
+        <button aria-label="Abrir imagen 4"></button>
+      </figure>
+      <figure class="card" data-desc="
+      Veía a las personas a mi alrededor enamorarse,
+      pasar momentos divertidos en pareja, ser románticos,
+      amarse y gustarse el uno al otro. Se veía tan bien
+      que yo quise vivir un poco de eso, y fue hasta que
+      te conocí cuando pude comenzar a vivir todas esas
+      experiencias que tanto anhelé. Y, a pesar de todo,
+      nunca pensé ni imaginé llegar a enamorarme de alguien
+      de la forma que lo estoy de ti, ni tampoco creí que
+      una persona me llegaría a gustar tanto. En verdad,
+      me has enamorado de una forma que ni yo mismo puedo
+      comprender. Sigo sin ser capaz de contestar la pregunta
+      del por qué te amo tanto. Aunque,
+      al ver tu carita hermosa, no necesito respuesta alguna,
+      porque tu belleza me hace querer estar contigo el resto
+      de mi vida.
+
+        Estaré por siempre en tu vida, recordándote lo mucho  
+        que te amo. Estaré en cada momento difícil de tu vida  
+        para apoyarte cuando más lo necesites, y en cada momento  
+        especial de tu vida.  
+        Estaré por siempre recordándote lo hermosa que eres.  
+        Sé que muchas veces me dices que no me crees, pero yo  
+        te lo seguiré diciendo a lo largo de toda nuestra vida.  
+        Sé que algún día comprenderás que nunca mentí.  
+        No importa si es cuando estemos viejitos; entonces habrás  
+        visto, a lo largo de todos nuestros días, lo mucho que  
+        me gustas.  
+        Y entonces, por fin, tú misma podrás ver que en realidad  
+        siempre amé esa carita hermosa, y habrá valido la pena cada  
+        vez que te dije lo hermosa que eres.
+
+      .
+      ">
+        <span class="badge">05</span>
+        <img src="images/foto5.jpg" alt="Recuerdo 5" />
+        <figcaption>Siempre contigo 👩‍❤️‍💋‍👨</figcaption>
+        <button aria-label="Abrir imagen 5"></button>
+      </figure>
+      <figure class="card" data-desc="
+      Los pequeños detalles que haces son los
+      que más me enamoran: notitas, florecitas, videos,
+      o como esa vez que me regalaste mis flores con su
+      papel de “cebra” porque sabías que me gusta cómo
+      se ven las cebras. En realidad, es una fortuna
+      tener a una niña como tú en la vida; alguien
+      que te llena de detalles, de momentos especiales,
+      de amor y de esa risa tan hermosa que tienes.
+      Soy tan afortunado de tenerte en mi vida.">
+        <span class="badge">06</span>
+        <img src="images/foto6.jpg" alt="Recuerdo 6" />
+        <figcaption>Pequeñas cosas 💖</figcaption>
+        <button aria-label="Abrir imagen 6"></button>
+      </figure>
+      <figure class="card" data-desc="
+      Lo más cercano que pudimos pasar de Navidad juntos,
+      estuvimos en un pueblito con temática navideña, rodeado
+      de luces, árboles, muñecos de Navidad y música navideña.
+      Creo que es lo más cercano a lo que hemos anhelado: poder
+      pasar Navidad, y lo seguirá siendo hasta que, por fin,
+      estemos casados. Fue un buen viaje juntos y, por eso, este
+      momento a tu lado tiene mucho significado.
+      ">
+        <span class="badge">07</span>
+        <img src="images/foto7.jpg" alt="Recuerdo 7" />
+        <figcaption>Navidad juntos 🎄</figcaption>
+        <button aria-label="Abrir imagen 7"></button>
+      </figure>
+      <figure class="card" data-desc="Siempre permaneceré a tu lado, te amare como
+      lo mereces y me asegurare de recordarte lo hermosa
+      que eres También quiero recordarte que mientras viva,
+      siempre vas a tener a alguien que le importe tu cumpleaños
+      y haga de él aun que sea un poco mejor y nunca pasará 
+      desapercibido. Me importa tu felicidad, me importas tú… 
+      y haré todo lo que pueda para que este día sea especial. 
+      Feliz cumpleaños, niña. Nos vemos el siguiente, el siguiente
+      y el siguiente hasta que la vida se acabe y aún despues si pudiera.
+                              Te amo.">
+        <span class="badge">08</span>
+        <img src="images/foto8.jpg" alt="Recuerdo 8" />
+        <figcaption>Para siempre 💝</figcaption>
+        <button aria-label="Abrir imagen 8"></button>
+      </figure>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Vista ampliada">
+    <div class="frame">
+      <img id="lightboxImg" alt="Foto ampliada" />
+      <div class="desc" id="lightboxDesc"></div>
+      <button class="close" id="closeLightbox" aria-label="Cerrar">✖️</button>
+    </div>
+  </div>
+
+  <audio id="bgMusic" src="media/cancion.mp3" preload="auto" loop></audio>
+
+  <footer>
+    22 agosto de <span id="year"></span>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Lightbox
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightboxImg');
+const lightboxDesc = document.getElementById('lightboxDesc');
+lightboxDesc.style.whiteSpace = 'pre-line'; // <- saltos de línea
+
+document.getElementById('gallery').addEventListener('click', (e)=>{
+  const fig = e.target.closest('.card');
+  if(!fig) return;
+  const img = fig.querySelector('img');
+  lightboxImg.src = img.src;
+  lightboxDesc.textContent = fig.dataset.desc || '';
+  lightbox.classList.add('open');
+  document.body.style.overflow='hidden';
+});
+
+document.getElementById('closeLightbox').onclick = ()=>{
+  lightbox.classList.remove('open');
+  document.body.style.overflow='auto';
+};
+
+lightbox.addEventListener('click', (e)=>{
+  if(e.target===lightbox){
+    lightbox.classList.remove('open');
+    document.body.style.overflow='auto';
+  }
+});
+
+
+    // Música
+    const music = document.getElementById('bgMusic');
+    const promptEl = document.getElementById('musicPrompt');
+    const btnPlay = document.getElementById('btnPlay');
+    const btnShuffle = document.getElementById('btnShuffle');
+    document.getElementById('playNow').onclick = async ()=>{
+      try{ await music.play(); }catch{} finally{ promptEl.style.display='none'; }
+    };
+    btnPlay.onclick = ()=>{ if(music.paused){ music.play(); } else { music.pause(); } };
+
+    // Botón sorpresa
+    btnShuffle.onclick = ()=>{ 
+    window.location.href='jardin/jardin_de_flores_iframe.html'; 
+};
+
+    // Corazones flotando
+    const hearts = document.querySelector('.hearts');
+    const makeHeart = ()=>{
+      const h = document.createElement('div');
+      h.className = 'heart';
+      h.style.left = Math.random()*100 + 'vw';
+      h.style.animationDuration = 7 + Math.random()*6 + 's';
+      h.style.opacity = 0.4 + Math.random()*0.6;
+      hearts.appendChild(h);
+      setTimeout(()=> h.remove(), 13000);
+    };
+    for(let i=0;i<18;i++) setTimeout(makeHeart, i*400);
+    setInterval(makeHeart, 1400);
+  </script>
+</body>
+</html>

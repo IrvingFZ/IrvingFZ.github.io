@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Girasol animado</title>
+<script src="https://cdn.jsdelivr.net/npm/brython@3.11.3/brython.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/brython@3.11.3/brython_stdlib.js"></script>
+<style>
+  body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh;background:#e8f7ff}
+  #canvas{border:1px solid #222;background:skyblue;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+</style>
+</head>
+<body onload="brython(1)">
+<canvas id="canvas" width="800" height="600"></canvas>
+
+<script type="text/python">
+from browser import document, timer
+import math
+
+canvas = document["canvas"]
+ctx = canvas.getContext("2d")
+
+def to_canvas(x, y):
+    return 400 + x, 300 - y
+
+class MiniTurtle:
+    def __init__(self):
+        self.x = 0.0
+        self.y = 0.0
+        self.h = 0.0
+
+    def goto(self, x, y):
+        self.x, self.y = x, y
+
+    def left(self, deg):
+        self.h += math.radians(deg)
+
+    def right(self, deg):
+        self.h -= math.radians(deg)
+
+    def forward(self, dist):
+        self.x += dist * math.cos(self.h)
+        self.y += dist * math.sin(self.h)
+
+    def circle_path(self, r, extent_deg):
+        extent = math.radians(extent_deg)
+        cx = self.x + r * (-math.sin(self.h))
+        cy = self.y + r * ( math.cos(self.h))
+        start_angle = self.h - math.pi/2
+        end_angle   = start_angle + extent
+        ctx.arc(cx, cy, abs(r), start_angle, end_angle, False)
+        self.h += extent
+        self.x = cx + r * math.sin(self.h)
+        self.y = cy - r * math.cos(self.h)
+
+def dibujar_petal(t, radio):
+    ctx.beginPath()
+    ctx.lineWidth = 2
+    ctx.strokeStyle = "black"
+    ctx.fillStyle = "pink"
+    ctx.moveTo(t.x, t.y)
+    t.circle_path(radio, 60)
+    t.left(120)
+    t.circle_path(radio, 60)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+
+# ==== Animación ====
+petalo_actual = 0
+total_petalos = 18
+t = MiniTurtle()
+
+def dibujar_fondo_y_tallo():
+    ctx.save()
+    ctx.translate(400, 300)
+    ctx.scale(1, -1)
+    # Suelo
+    ctx.fillStyle = "green"
+    ctx.fillRect(-400, -300, 800, 200)
+    # Tallo
+    t.goto(0, -100)
+    t.left(90)
+    ctx.beginPath()
+    ctx.strokeStyle = "green"
+    ctx.lineWidth = 8
+    ctx.moveTo(t.x, t.y)
+    t.forward(180)
+    ctx.lineTo(t.x, t.y)
+    ctx.stroke()
+    ctx.restore()
+
+def dibujar_siguiente_petalo():
+    global petalo_actual
+    ctx.save()
+    ctx.translate(400, 300)
+    ctx.scale(1, -1)
+    dibujar_petal(t, 100)
+    t.right(20)
+    ctx.restore()
+    petalo_actual += 1
+    if petalo_actual < total_petalos:
+        timer.set_timeout(dibujar_siguiente_petalo, 300)
+    else:
+        timer.set_timeout(dibujar_centro, 300)
+
+def dibujar_centro():
+    ctx.save()
+    ctx.translate(400, 300)
+    ctx.scale(1, -1)
+    ctx.beginPath()
+    ctx.fillStyle = "red"
+    ctx.arc(0, 80, 10, 0, 2*math.pi)
+    ctx.fill()
+    ctx.restore()
+    timer.set_timeout(dibujar_texto, 300)
+
+def dibujar_texto():
+    tx, ty = to_canvas(0, 200)
+    ctx.fillStyle = "red"
+    ctx.font = "bold 18px Arial"
+    ctx.textAlign = "center"
+    ctx.textBaseline = "middle"
+    ctx.fillText("Te amo mucho, mi Jazmincita", tx, ty)
+
+# Inicio
+ctx.clearRect(0, 0, 800, 600)
+dibujar_fondo_y_tallo()
+timer.set_timeout(dibujar_siguiente_petalo, 300)
+</script>
+</body>
+</html>
